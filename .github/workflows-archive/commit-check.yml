@@ -1,0 +1,43 @@
+name: Commit check
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the pull request title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          failed=0
+          if [ "${#TITLE}" -lt 10 ]; then
+            echo "::error::The title has ${#TITLE} characters, but needs at least 10. Edit the title and say what the pull request changes."
+            failed=1
+          fi
+          if [[ "$TITLE" == *. ]]; then
+            echo "::error::The title ends with a full stop. Edit the title and remove the last character."
+            failed=1
+          fi
+          exit "$failed"
+
+  summary:
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write the result
+        env:
+          RESULT: ${{ needs.check.result }}
+        run: |
+          if [ "$RESULT" = "success" ]; then
+            echo "### Title check passed" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Title check did not pass (result: $RESULT)" >> "$GITHUB_STEP_SUMMARY"
+          fi
