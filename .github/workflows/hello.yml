@@ -1,0 +1,31 @@
+name: Hello
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions: {}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      short: ${{ steps.commit.outputs.short }}
+    steps:
+      - name: Say who started this
+        run: echo "$GITHUB_ACTOR pushed to $GITHUB_REF_NAME"
+      - name: Shorten the commit ID
+        id: commit
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+  report:
+    needs: inspect
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write a summary
+        env:
+          SHORT: ${{ needs.inspect.outputs.short }}
+        run: |
+          test -n "$SHORT"
+          echo "### Commit $SHORT is here" >> "$GITHUB_STEP_SUMMARY"
